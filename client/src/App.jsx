@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 
+const ROLES = ["", "Data Analyst", "Data Scientist", "Business Analyst", "Data Engineer"];
+
 export default function App() {
+  const [role, setRole] = useState("");
   const [skills, setSkills] = useState([]);
-  const [status, setStatus] = useState("Loading...");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/skills")
+    fetch(`http://localhost:5000/api/skills?role=${encodeURIComponent(role)}`)
       .then((res) => res.json())
       .then((data) => {
         setSkills(data);
-        setStatus(`Skills loaded: ${data.length}`);
+        setError("");
       })
-      .catch((err) => setStatus(`Error: ${err.message}`));
-  }, []);
+      .catch((err) => setError(`Error: ${err.message}`));
+  }, [role]);
 
   const max = Math.max(1, ...skills.map((s) => s.jobs));
 
@@ -20,7 +23,12 @@ export default function App() {
     <main style={{ width: "100%", maxWidth: 800, margin: "40px auto" }}>
       <h1>Skills in Data Science Job Posts</h1>
       <p>Source: Naukri dataset from Kaggle, May 2022</p>
-      <p>{status}</p>
+      <select value={role} onChange={(e) => setRole(e.target.value)}>
+        {ROLES.map((r) => (
+          <option key={r} value={r}>{r || "All roles"}</option>
+        ))}
+      </select>
+      <p>{error}</p>
       {skills.map((s) => (
         <div key={s.skill} style={{ display: "flex", gap: 8, margin: 10 }}>
           <span style={{ width: 140 }}>{s.skill}</span>

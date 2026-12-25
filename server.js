@@ -7,8 +7,14 @@ const SKILLS = ["SQL", "Python", "Excel", "Power BI", "Tableau", "Machine Learni
 
 app.get("/api/skills", (req, res) => {
   res.set("Access-Control-Allow-Origin", "*");
-  const query = db.prepare("SELECT COUNT(*) AS total FROM jobs WHERE description LIKE ?");
-  const result = SKILLS.map((skill) => ({ skill, jobs: query.get(`%${skill}%`).total }));
+  const role = `%${req.query.role || ""}%`;
+  const query = db.prepare(
+    "SELECT COUNT(*) AS total FROM jobs WHERE title LIKE ? AND description LIKE ?"
+  );
+  const result = SKILLS.map((skill) => ({
+    skill,
+    jobs: query.get(role, `%${skill}%`).total,
+  }));
   result.sort((a, b) => b.jobs - a.jobs);
   res.json(result);
 });
