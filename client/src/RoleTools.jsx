@@ -1,34 +1,19 @@
 import { useState } from "react";
+import { getInsights, getMatch } from "./data";
 
-export function BestRole({ api, roles, resume }) {
+export function BestRole({ roles, resume }) {
   const [list, setList] = useState([]);
-  const [note, setNote] = useState("");
 
-  const find = async () => {
-    setNote("Checking...");
-    try {
-      const results = await Promise.all(
-        roles.map(async (role) => {
-          const res = await fetch(`${api}/api/match`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ role, resume }),
-          });
-          return { role, score: (await res.json()).score };
-        })
-      );
-      setList(results.sort((a, b) => b.score - a.score));
-      setNote("");
-    } catch (e) {
-      setNote(`Error: ${e.message}`);
-    }
+  const find = () => {
+    const results = roles.map((role) => ({ role, score: getMatch(role, resume).score }));
+    setList(results.sort((a, b) => b.score - a.score));
   };
 
   return (
     <section className="card">
       <h3>Best role for you</h3>
       <button onClick={find} disabled={!resume.trim()}>Find my best role</button>
-      <p>{resume.trim() ? note : "Add your resume above first."}</p>
+      <p>{resume.trim() ? "" : "Add your resume above first."}</p>
       {list.map((r) => (
         <div key={r.role} style={{ margin: "10px 0" }}>
           <div>{r.role}: <b>{r.score}%</b></div>
@@ -39,22 +24,11 @@ export function BestRole({ api, roles, resume }) {
   );
 }
 
-export function Compare({ api, roles }) {
+export function Compare({ roles }) {
   const [picked, setPicked] = useState([roles[0], roles[1]]);
   const [data, setData] = useState(null);
-  const [note, setNote] = useState("");
 
-  const run = async () => {
-    try {
-      const results = await Promise.all(
-        picked.map(async (role) => (await fetch(`${api}/api/insights?role=${encodeURIComponent(role)}`)).json())
-      );
-      setData({ names: picked, results });
-      setNote("");
-    } catch (e) {
-      setNote(`Error: ${e.message}`);
-    }
-  };
+  const run = () => setData({ names: picked, results: picked.map(getInsights) });
 
   const share = (result, skill) => {
     const found = result.skills.find((s) => s.name === skill);
@@ -72,7 +46,6 @@ export function Compare({ api, roles }) {
         </select>
       ))}
       <button onClick={run}>Compare</button>
-      <p>{note}</p>
       {data && (
         <>
           <table style={{ width: "100%", textAlign: "left" }}>

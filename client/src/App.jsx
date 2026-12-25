@@ -3,9 +3,9 @@ import PdfUpload from "./PdfUpload";
 import Roadmap from "./Roadmap";
 import { BestRole, Compare } from "./RoleTools";
 import { downloadReport } from "./report";
+import { getInsights, getMatch } from "./data";
 import "./dashboard.css";
 
-const API = import.meta.env.VITE_API || "http://localhost:5000";
 const ROLES = ["", "Data Analyst", "Data Scientist", "Business Analyst", "Data Engineer"];
 function Bars({ title, data = [] }) {
   const max = Math.max(1, ...data.map((d) => d.jobs));
@@ -32,25 +32,13 @@ export default function App() {
   const [data, setData] = useState(null);
   const [resume, setResume] = useState("");
   const [result, setResult] = useState(null);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     setResult(null);
-    fetch(`${API}/api/insights?role=${encodeURIComponent(role)}`)
-      .then((r) => r.json())
-      .then((d) => { setData(d); setError(""); })
-      .catch((e) => setError(e.message));
+    setData(getInsights(role));
   }, [role]);
 
-  const check = () =>
-    fetch(`${API}/api/match`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role, resume }),
-    })
-      .then((r) => r.json())
-      .then(setResult)
-      .catch((e) => setError(e.message));
+  const check = () => setResult(getMatch(role, resume));
 
   return (
     <>
@@ -65,7 +53,6 @@ export default function App() {
       </header>
 
       <main className="wrap body">
-        {error && <div className="card">Error: {error}</div>}
         <div className="grid stats">
           <div className="card">Job posts<div className="num">{data?.total ?? "-"}</div></div>
           <div className="card">Top skill<div className="num">{data?.skills?.[0]?.name ?? "-"}</div></div>
@@ -89,8 +76,8 @@ export default function App() {
           )}
         </section>
 
-        <BestRole key={resume} api={API} roles={ROLES.slice(1)} resume={resume} />
-        <Compare api={API} roles={ROLES.slice(1)} />
+        <BestRole key={resume} roles={ROLES.slice(1)} resume={resume} />
+        <Compare roles={ROLES.slice(1)} />
 
         <div className="grid">
           <Bars title="Top skills" data={data?.skills} />
